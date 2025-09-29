@@ -1,0 +1,51 @@
+version: '3.8'
+
+services:
+  postgres:
+    image: postgres:15
+    container_name: ticketing_postgres
+    environment:
+      POSTGRES_DB: ticketing_system
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: password
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./database/init.sql:/docker-entrypoint-initdb.d/init.sql
+    networks:
+      - ticketing_network
+
+  backend:
+    build: ./backend
+    container_name: ticketing_backend
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/ticketing_system
+      SPRING_DATASOURCE_USERNAME: postgres
+      SPRING_DATASOURCE_PASSWORD: password
+      JWT_SECRET: mySecretKey
+    ports:
+      - "8080:8080"
+    depends_on:
+      - postgres
+    networks:
+      - ticketing_network
+
+  frontend:
+    build: ./frontend
+    container_name: ticketing_frontend
+    environment:
+      NEXT_PUBLIC_API_URL: http://localhost:8080/api
+    ports:
+      - "3000:3000"
+    depends_on:
+      - backend
+    networks:
+      - ticketing_network
+
+volumes:
+  postgres_data:
+
+networks:
+  ticketing_network:
+    driver: bridge
